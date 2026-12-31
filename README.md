@@ -97,8 +97,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 Результат появится в `dist/`:
 
 - `MultiAudio.exe` — несжатый exe;
-- `MultiAudio-v0.2.0-win64.exe` — exe с версией в имени (вложение релиза);
-- `MultiAudio-v0.2.0-win64.zip` — архив с `MultiAudio.exe` для скачивания
+- `MultiAudio-v0.2.1-win64.exe` — exe с версией в имени (вложение релиза);
+- `MultiAudio-v0.2.1-win64.zip` — архив с `MultiAudio.exe` для скачивания
   (вложение релиза).
 
 ### Как выпустить релиз
@@ -108,9 +108,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 3. Поставьте тег и отправьте его на GitHub:
 
 ```powershell
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
+
+Реализ также можно запустить вручную без тега: GitHub → Actions →
+Release → **Run workflow**, указав версию без `v` (например, `0.2.1`).
 
 Workflow `.github/workflows/release.yml` на Windows соберёт exe, прогонит
 тесты и создаст GitHub Release с автоматическими release notes и файлами
