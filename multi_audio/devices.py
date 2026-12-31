@@ -193,6 +193,13 @@ class PyAudioBackend:
             outputs = [d for d in outputs if d.max_output_channels >= 2]
         return outputs
 
+    def open_stream(self, **kwargs: Any) -> Any:
+        """Open a PortAudio stream on the underlying PyAudio instance."""
+
+        if self._p is None:
+            raise AudioBackendError("Audio backend is closed")
+        return self._p.open(**kwargs)
+
     def default_loopback(self) -> AudioDevice:
         """Return the loopback endpoint for the current default output."""
 

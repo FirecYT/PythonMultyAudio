@@ -138,7 +138,7 @@ class MultiOutputEngine:
         pa = self.backend.pyaudio
         try:
             for index, output in enumerate(self.outputs):
-                stream = pa.open(
+                stream = self.backend.open_stream(
                     format=pa.paInt16,
                     channels=self.options.channels,
                     rate=self.rate,
@@ -151,7 +151,7 @@ class MultiOutputEngine:
                 )
                 self._output_streams.append(stream)
 
-            self._capture_stream = pa.open(
+            self._capture_stream = self.backend.open_stream(
                 format=pa.paInt16,
                 channels=self.options.channels,
                 rate=self.rate,
