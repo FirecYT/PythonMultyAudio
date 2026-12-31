@@ -45,10 +45,16 @@ class FakeStream:
         return self.active
 
 
-class FakePyAudio:
+class FakePyAudioModule:
+    """Mimics the pyaudiowpatch module: constants only, no open()."""
+
     paInt16 = 1
     paContinue = 0
     paComplete = 1
+
+
+class FakePyAudioInstance:
+    """Mimics PyAudio() instance, which actually owns open()."""
 
     def __init__(self):
         self.streams = []
@@ -63,7 +69,11 @@ class FakePyAudio:
 
 class FakeBackend:
     def __init__(self):
-        self.pyaudio = FakePyAudio()
+        self.pyaudio = FakePyAudioModule()
+        self.instance = FakePyAudioInstance()
+
+    def open_stream(self, **kwargs):
+        return self.instance.open(**kwargs)
 
 
 def test_engine_opens_all_streams_and_fans_out_capture():
@@ -79,26 +89,26 @@ def test_engine_opens_all_streams_and_fans_out_capture():
 
     engine.start()
 
-    output_calls = [c for c in backend.pyaudio.open_calls if c.get("output")]
-    capture_calls = [c for c in backend.pyaudio.open_calls if c.get("input")]
+    output_calls = [c for c in backend.instance.open_calls if c.get("output")]
+    capture_calls = [c for c in backend.instance.open_calls if c.get("input")]
     assert [c["output_device_index"] for c in output_calls] == [10, 11]
     assert [c["input_device_index"] for c in capture_calls] == [46]
-    assert backend.pyaudio.streams[-1].active
+    assert backend.instance.streams[-1].active
 
-    capture_stream = backend.pyaudio.streams[-1]
-    output_a = backend.pyaudio.streams[0]
-    output_b = backend.pyaudio.streams[1]
+    capture_stream = backend.instance.streams[-1]
+    output_a = backend.instance.streams[0]
+    output_b = backend.instance.streams[1]
 
     assert capture_stream.callback(b"abcd", 1, {}, 0) == (
         None,
-        FakePyAudio.paContinue,
+        FakePyAudioModule.paContinue,
     )
 
     data_a, flag_a = output_a.callback(None, 1, {}, 0)
     data_b, _ = output_b.callback(None, 1, {}, 0)
     assert data_a == b"abcd"
     assert data_b == b"abcd"
-    assert flag_a == FakePyAudio.paContinue
+    assert flag_a == FakePyAudioModule.paContinue
 
     # Underflow is padded with silence.
     data_a2, _ = output_a.callback(None, 1, {}, 0)
@@ -106,8 +116,8 @@ def test_engine_opens_all_streams_and_fans_out_capture():
 
     engine.close()
 
-    assert all(stream.stopped for stream in backend.pyaudio.streams)
-    assert all(stream.closed for stream in backend.pyaudio.streams)
+    assert all(stream.stopped for stream in backend.instance.streams)
+    assert all(stream.closed for stream in backend.instance.streams)
     assert not engine.is_running
 
 
