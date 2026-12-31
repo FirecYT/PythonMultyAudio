@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-multi-audio"
+version = "0.1.0"
+description = "Mirror Windows system audio to multiple WASAPI output devices"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Beerware" }
+dependencies = [
+    "PyAudioWPatch>=0.2.12.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/FirecYT/PythonMultyAudio"
+Repository = "https://github.com/FirecYT/PythonMultyAudio"
+Releases = "https://github.com/FirecYT/PythonMultyAudio/releases"
+
+[project.scripts]
+multi-audio = "multi_audio.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["multi_audio*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
