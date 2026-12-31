@@ -63,7 +63,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="PortAudio block size in frames (default: 1024)",
     )
 
+    subparsers.add_parser(
+        "gui", help="Open the graphical interface (Tkinter)"
+    )
+
     return parser
+
+
+def _cmd_gui() -> int:
+    from .gui import main as gui_main
+
+    return gui_main()
+
+
+def _hide_own_console() -> None:
+    """Hide the console window created only for a double-clicked exe."""
+
+    try:
+        import ctypes
+
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)
+    except Exception:
+        pass
 
 
 def _cmd_list(backend: PyAudioBackend, args: argparse.Namespace) -> int:
@@ -130,22 +153,14 @@ def _cmd_run(backend: PyAudioBackend, args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
 
-    # Double-clicking the frozen executable passes no arguments. Show help and
-    # keep the console window open instead of flashing an argparse error.
+    # Double-clicking the frozen executable passes no arguments: open the GUI.
     if (
         argv is None
         and getattr(sys, "frozen", False)
         and len(sys.argv) == 1
     ):
-        parser.print_help()
-        print("\nExamples:")
-        print("  MultiAudio.exe list")
-        print("  MultiAudio.exe run --outputs 10,11")
-        try:
-            input("\nPress Enter to close...")
-        except EOFError:
-            pass
-        return 0
+        _hide_own_console()
+        return _cmd_gui()
 
     args = parser.parse_args(argv)
 
@@ -153,6 +168,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(levelname)s: %(message)s",
     )
+
+    if args.command == "gui":
+        return _cmd_gui()
 
     try:
         with PyAudioBackend() as backend:
