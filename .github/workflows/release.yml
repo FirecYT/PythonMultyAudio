@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without 'v' prefix, e.g. 0.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      RAW_VERSION: ${{ inputs.version || github.ref_name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Normalize version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "$env:RAW_VERSION".Trim()
+          $v = $v -replace '^[vV]', ''
+          if (-not $v) { throw "Version is empty" }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build portable executable
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -SkipTests -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: v${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ## Как запустить (Windows x64, Python не нужен)
+
+            1. Скачайте `MultiAudio-v*-win64.zip` и распакуйте в любую папку.
+            2. Дважды кликните по `MultiAudio.exe` — откроется окно с
+               галочками устройств. Отметьте нужные выходы и нажмите **Start**.
+            3. Либо из PowerShell в этой папке:
+               - `.\MultiAudio.exe list` — список устройств;
+               - `.\MultiAudio.exe run --outputs 10,11` — раздача в CLI.
+
+            Звук берётся с устройства вывода Windows по умолчанию (WASAPI
+            loopback) и отправляется на все выбранные выходы одновременно.
+
+            **Важно:** exe без цифровой подписи, поэтому SmartScreen может
+            предупредить о неизвестном издателе. Bluetooth-адаптер и Windows
+            должны поддерживать несколько одновременных A2DP-выходов.
+
+            Подробности — в [README](https://github.com/${{ github.repository }}#readme).
+          files: |
+            dist/MultiAudio-v*-win64.exe
+            dist/MultiAudio-v*-win64.zip
