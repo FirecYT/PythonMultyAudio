@@ -2,7 +2,12 @@
 from PyInstaller.utils.hooks import collect_all
 
 datas, binaries, hiddenimports = collect_all("pyaudiowpatch")
-hiddenimports = list(hiddenimports) + ["_portaudiowpatch"]
+hiddenimports = list(hiddenimports) + [
+    "_portaudiowpatch",
+    "multi_audio.gui",
+    "tkinter",
+    "tkinter.ttk",
+]
 
 a = Analysis(
     ["run_multi_audio.py"],

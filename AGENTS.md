@@ -4,7 +4,7 @@
 
 `python-multi-audio` — Windows-утилита на Python: захватывает системный звук
 через WASAPI loopback и отправляет его на несколько выбранных устройств
-вывода. MVP работает через CLI, без GUI.
+вывода. Есть GUI на Tkinter и CLI.
 
 Публичный репозиторий не должен содержать локальные пути, секреты и
 временные файлы.
@@ -26,7 +26,10 @@
   `BroadcastFanout`;
 - `multi_audio/engine.py` — `MultiOutputEngine`: открытие потоков
   PortAudio, callback'и захвата/вывода, запуск и остановка;
-- `multi_audio/cli.py` — argparse CLI: `list`, `run`;
+- `multi_audio/gui.py` — окно на Tkinter: список выходов с чекбоксами,
+  Refresh, Start/Stop, статус и счётчики;
+- `multi_audio/cli.py` — argparse CLI: `list`, `run`, `gui`; запуск без
+  аргументов у frozen-exe открывает GUI;
 - `multi_audio/__main__.py` — запуск через `python -m multi_audio`;
 - `run_multi_audio.py` — точка входа для PyInstaller и `python run_multi_audio.py`;
 - `multi_audio.spec` — конфигурация PyInstaller (onefile, консольный exe);
@@ -47,7 +50,8 @@ python -m multi_audio list
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 ```
 
-Запуск приложения: `python -m multi_audio run --outputs 10,11`.
+Запуск приложения: `python -m multi_audio gui` или
+`python -m multi_audio run --outputs 10,11`.
 
 ## Правила для агентов
 
@@ -64,6 +68,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 - **Исключения:** `AudioBackendError` — ошибки инициализации/поиска
   устройств, `AudioEngineError` — ошибки открытия/запуска потоков.
   CLI должен печатать понятную ошибку и возвращать ненулевой код.
+- **GUI:** Tkinter из стандартной библиотеки. Из аудио-callback'ов нельзя
+  трогать виджеты Tk — обновление интерфейса идёт через `root.after()` в
+  главном потоке.
 - **Пути:** никаких абсолютных локальных путей в коде, тестах и доках.
 - **Стиль:** type hints желательны, имена в snake_case, комментарии — по
   делу и на английском (README/ROADMAP/AGENTS — на русском).
@@ -82,7 +89,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 ## Ограничения MVP
 
 - Только устройство вывода по умолчанию для захвата.
-- Только CLI, без GUI.
+- GUI только на Tkinter, без трея и тёмной темы.
 - Нет per-device volume/mute.
 - Нет ресемплинга и коррекции дрейфа.
 - 1-канальные Hands-Free-устройства скрыты из выбора.
